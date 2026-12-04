@@ -36,7 +36,7 @@ work/batch-<name>/
 
 ## 执行契约
 
-1. **枚举**：递归找 `*.apk`、`*.so`、`*.elf`、`*.bin`、`*.exe`，记录 sha256。清单落 `targets.txt`——**这是穷尽性的基准**。
+1. **枚举**：递归找 `*.apk`、`*.so`、`*.elf`、`*.bin`、`*.exe`、`*.img`、`*.ubi`、`*.ubifs`、`*.squashfs`、`*.payload`、`*.mbn`、`*.dtb`、`*.dtbo`，记录 sha256。清单落 `targets.txt`——**这是穷尽性的基准**。
 2. **逐目标 triage**：按 [SKILL.md](SKILL.md) 的路由给每个目标定类型，选择分析路径。
 3. **失败不中断**：单个目标失败写进 `errors.md`（附分类：`unpack-failed` / `timeout` / `packed` / `not-a-valid-file` / `tool-missing`），**继续跑完剩下的**。
 4. **汇总**：所有目标跑完后统一回看，不是边跑边总结。
@@ -51,7 +51,7 @@ work/batch-<name>/
 用这条对账：
 
 ```bash
-echo "清单 $(wc -l < work/batch-*/targets.txt) 个，汇总 $(grep -c '^|' work/batch-*/SUMMARY.md) 行"
+echo "清单 $(wc -l < work/batch-*/targets.txt) 个，汇总 $(grep -c '^| [0-9]' work/batch-*/SUMMARY.md) 行"
 ```
 
 数目对不上就回去查是哪个目标被吞了。
@@ -63,11 +63,11 @@ echo "清单 $(wc -l < work/batch-*/targets.txt) 个，汇总 $(grep -c '^|' wor
 
 目标数: N ｜ 成功: A ｜ 失败: B ｜ 跳过: C
 
-| # | 目标 | 类型 | 结论 | 状态 | 详情 |
-|---|---|---|---|---|---|
-| 1 | app-a.apk | APK(1 dex, 2 so) | 签名算法 = HMAC-SHA256 | 成功 | [case](cases/app-a/report.md) |
-| 2 | app-b.apk | APK(加固) | 加壳，静态不可还原 | 跳过 | [error](cases/app-b/notes/triage.md) |
-| 3 | lib-x.so | ELF arm64 | AES-CBC，密钥硬编码 | 成功 | [case](cases/lib-x/report.md) |
+| # | 目标 | 类型 | 状态 | 详情 |
+|---|---|---|---|---|
+| 1 | app-a.apk | APK(1 dex, 2 so) | 成功 | [case](cases/app-a/report.md) |
+| 2 | app-b.apk | APK(加固) | 跳过 | [error](cases/app-b/notes/triage.md) |
+| 3 | lib-x.so | ELF arm64 | 成功 | [case](cases/lib-x/report.md) |
 
 ## 横向发现
 <跨目标的共性：同一套加密实现、同一签名方案、同一加固厂商>
@@ -95,3 +95,9 @@ python3 scripts/crypto-scan.py work/batch-<name>/cases --json > crypto-candidate
 ```
 
 它对每个 case 的 dex/smali/so 做静态特征扫描，输出候选算法与证据位置。**候选不是结论**——按 [CRYPTO.md](CRYPTO.md) 逐个复算验证后才写进 `SUMMARY.md`。
+
+## 与固件和版本关联的衔接
+
+固件镜像的批量 triage 会记录 `file` 和 `binwalk --signature` 输出；后续按 [FIRMWARE.md](FIRMWARE.md) 逐个建立分区、启动链和签名证据。
+
+组件清单和 CVE 候选按 [CORRELATION.md](CORRELATION.md) 输出 exact / estimated / unknown，不得把批量候选数当成确认漏洞数。

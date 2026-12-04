@@ -17,7 +17,7 @@ set -uo pipefail
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCAN_PY="$SELF_DIR/crypto-scan.py"
 
-DEFAULT_EXT="apk,so,elf,dex,bin,exe,ko"
+DEFAULT_EXT="apk,so,elf,dex,bin,exe,ko,img,image,ubi,ubifs,squashfs,cpio,rom,payload,mbn,dtb,dtbo,itb,fit,uimage,zimage,bzimage,rpm"
 MAX_DEPTH=6
 
 SRC=""; OUT=""; ONLY=""; LIST_ONLY=0; EXTS="$DEFAULT_EXT"
@@ -117,7 +117,7 @@ case_name() {
         | cut -c1-60
 }
 
-# Classify a file into apk / elf / pe / macho / dex / other.
+# Classify a file into apk / elf / pe / macho / dex / firmware / other.
 classify() {
     local f="$1" out
     out="$(file -b "$f" 2>/dev/null)"
@@ -127,6 +127,10 @@ classify() {
         *ELF*)                 echo "elf" ;;
         *PE32*)                echo "pe" ;;
         *Mach-O*)              echo "macho" ;;
+        *"Android bootimg"*|*"FIT image"*|*"Device Tree Blob"*|\
+        *"Squashfs filesystem"*|*"UBI image"*|*"U-Boot"*|\
+        *"Linux kernel"*|*"DOS/MBR boot sector"*|*"Intel HEX"*)
+                               echo "firmware" ;;
         *)                     echo "other" ;;
     esac
 }
@@ -217,6 +221,20 @@ PY
                 { echo "## rabin2 -I"; echo '```'; timeout 120 rabin2 -I "$t" 2>&1 | head -15; echo '```'; echo; } >> "$note"
             fi
             ;;
+        firmware)
+            if command -v binwalk >/dev/null 2>&1; then
+                {
+                    echo "## binwalk signatures"
+                    echo '```'
+                    timeout 300 binwalk --signature "$t" 2>&1 | head -80
+                    echo '```'
+                    echo
+                    echo "自动提取和启动链分析按 FIRMWARE.md 在隔离环境执行。"
+                } >> "$note"
+            else
+                reason="binwalk 不可用，仅完成文件类型 triage"; status="跳过"
+            fi
+            ;;
         *)
             reason="无法识别的文件类型"; status="跳过"
             ;;
@@ -252,6 +270,14 @@ PY
         echo "## 未决问题"
         echo
         echo "_待填写_"
+        echo
+        echo "## 版本 / CVE 关联"
+        echo
+        echo "_按 CORRELATION.md 填写 exact / estimated / unknown；候选不等于确认。_"
+        echo
+        echo "## Crash / Fuzz"
+        echo
+        echo "_仅当任务包含运行时发现时填写；没有确定性复现不得写可利用。_"
     } > "$cdir/report.md"
 
     if [ "$status" != "成功" ]; then

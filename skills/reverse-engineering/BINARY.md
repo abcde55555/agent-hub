@@ -2,6 +2,12 @@
 
 适用于 APK 之外的独立二进制：Linux ELF、Windows PE、macOS Mach-O、嵌入式固件、crackme。
 
+路由：
+
+- Bootloader、UEFI、Secure Boot、AVB、基带和固件 SBOM 读完本节后继续看 [FIRMWARE.md](FIRMWARE.md)。
+- 需要从组件版本追到 CVE、补丁差异或供应链来源时看 [CORRELATION.md](CORRELATION.md)。
+- 需要对解析器做 fuzz、整理 sanitizer 输出或定位崩溃根因时看 [FUZZING.md](FUZZING.md)。
+
 ## 第一步永远是定格式与架构
 
 ```bash
@@ -80,6 +86,8 @@ binwalk --signature firmware.bin           # 只看识别结果
 ```bash
 unsquashfs -d rootfs squashfs-root.squashfs
 ```
+
+固件里的启动链、签名状态、modem 分区和 SBOM 不应只用 `binwalk` 结论代替；按 [FIRMWARE.md](FIRMWARE.md) 建启动拓扑和证据分级。
 
 ## 质量门：偏移必须注明视图
 

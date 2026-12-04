@@ -115,3 +115,5 @@ analyzeHeadless /tmp/ghidra-proj proj1 -import libtarget.so \
 
 Java 层扫 `javax.crypto.*`、`java.security.*`；native 层扫 OpenSSL `EVP_*`、AES S-box 常量。
 完整流程见 [CRYPTO.md](CRYPTO.md)。
+
+如果 native 库带有可识别版本或 CVE 线索，按 [CORRELATION.md](CORRELATION.md) 做版本证据和补丁验证；需要对该库建立本地 harness 时按 [FUZZING.md](FUZZING.md) 执行。

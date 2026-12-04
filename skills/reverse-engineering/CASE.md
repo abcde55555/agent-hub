@@ -14,6 +14,17 @@ work/<case>/
 └── report.md     # 结论报告
 ```
 
+按任务追加固定子目录：
+
+```text
+derived/fuzz/{corpus,input-min,output}/   # fuzz 语料与运行产物
+evidence/crashes/                         # 原始崩溃输入和 sanitizer 日志
+evidence/firmware/                        # 分区表、解包日志、启动链/签名输出
+evidence/correlation/                     # SBOM、CVE 候选、补丁 diff 和来源快照
+```
+
+原始输入、日志和报告不能互相覆盖。`evidence/` 内文件名应包含阶段、来源和目标哈希前缀。
+
 `origin/` 只读这条是硬约束，实操上用文件权限兜底：
 
 ```bash
@@ -72,6 +83,12 @@ granted_at:
 <命令序列>
 ```
 
+按任务补充以下章节，不适用的不要写空标题：
+
+- `## Crash / Fuzz`：输入哈希、运行参数、sanitizer、栈、根因和未决项。
+- `## Firmware / Trust`：分区、启动链、签名验证和信任锚。
+- `## Version / CVE`：组件身份、版本证据等级、CVE 候选/确认/排除和补丁依据。
+
 ## 未决问题
 <卡在哪、还需什么>
 ```
@@ -85,3 +102,5 @@ sha256sum work/<case>/origin/* | tee work/<case>/evidence/hashes.txt
 ```
 
 这样任何一条后续证据都能锚定到确定版本的输入上。
+
+Fuzz 输入、固件派生镜像和 patch diff 的输入也要分别算哈希；只记录原始样本哈希不足以复现运行时发现。
